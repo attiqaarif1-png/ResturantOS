@@ -1,0 +1,1546 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RestaurantOS — OS Simulator v4</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Light palette */
+  --bg:      #f5f4f0;
+  --bg2:     #faf9f7;
+  --bg3:     #ffffff;
+  --bg4:     #eeece8;
+  --border:  #e2dfd9;
+  --border2: #d0cdc6;
+  --text:    #1a1816;
+  --text2:   #5a5550;
+  --text3:   #9c9790;
+
+  --amber:   #e07c00;
+  --amber-l: #fff3e0;
+  --red:     #d63030;
+  --red-l:   #ffeaea;
+  --green:   #1a8c5e;
+  --green-l: #e8f8f1;
+  --blue:    #1c6ecf;
+  --blue-l:  #e8f1fd;
+  --purple:  #7c3aed;
+  --purple-l:#f3eeff;
+  --teal:    #0d7490;
+
+  --font: 'DM Sans', sans-serif;
+  --mono: 'DM Mono', monospace;
+
+  --radius: 10px;
+  --shadow: 0 1px 4px rgba(0,0,0,.07), 0 4px 12px rgba(0,0,0,.04);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.06);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;font-size:13px;}
+
+/* ─── HEADER ─────────────────────────────────────────────── */
+.hdr {
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 18px;background:var(--bg3);border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:200;box-shadow:var(--shadow-sm);
+}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,#f59e0b,#e07c00);
+  border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;
+  box-shadow:0 2px 8px rgba(224,124,0,.3);}
+.logo-name{font-size:15px;font-weight:700;letter-spacing:-.3px;color:var(--text);}
+.logo-ver{font-size:10px;color:var(--text3);font-family:var(--mono);}
+.hdr-right{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+
+.hbtn{padding:5px 12px;border-radius:7px;border:1px solid var(--border2);background:var(--bg2);
+  color:var(--text2);font-family:var(--font);font-size:11px;font-weight:600;cursor:pointer;
+  transition:all .15s;white-space:nowrap;}
+.hbtn:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-l);}
+.hbtn.act{background:var(--amber-l);border-color:var(--amber);color:var(--amber);font-weight:700;}
+.hbtn.red-act.act{background:var(--red-l);border-color:var(--red);color:var(--red);}
+.hbtn.sim{border-color:var(--green);color:var(--green);background:var(--green-l);}
+.hbtn.sim:hover,.hbtn.sim.running{background:var(--green);border-color:var(--green);color:#fff;font-weight:700;}
+.sep{width:1px;height:20px;background:var(--border);margin:0 4px;}
+
+/* ─── FOOTER STATUS BAR ───────────────────────────────────── */
+.footer-bar{
+  position:fixed;bottom:0;left:0;right:0;z-index:200;
+  display:flex;align-items:center;gap:0;
+  background:var(--bg3);border-top:1px solid var(--border);
+  height:36px;box-shadow:0 -1px 6px rgba(0,0,0,.06);
+  font-family:var(--mono);font-size:11px;
+}
+.fb-item{
+  display:flex;align-items:center;gap:6px;
+  padding:0 14px;height:100%;border-right:1px solid var(--border);
+}
+.fb-label{color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.06em;}
+.fb-value{font-weight:600;color:var(--text);}
+.fb-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.fb-dot.green{background:var(--green);box-shadow:0 0 4px rgba(26,140,94,.5);}
+.fb-dot.pulse{animation:fpulse 1.4s ease infinite;}
+@keyframes fpulse{0%,100%{opacity:1}50%{opacity:.3}}
+.fb-chip{padding:2px 7px;border-radius:4px;font-size:10px;font-weight:600;}
+.fb-chip.dl{background:var(--red-l);color:var(--red);border:1px solid #ffc9c9;display:none;}
+.fb-chip.dl.show{display:flex;align-items:center;gap:4px;animation:fpulse 1s infinite;}
+.fb-spacer{flex:1;}
+
+/* ─── MAIN LAYOUT ─────────────────────────────────────────── */
+.main{display:grid;grid-template-columns:260px 1fr 260px;height:calc(100vh - 72px);}
+.panel{overflow-y:auto;padding:14px;}
+.panel-l{background:var(--bg2);border-right:1px solid var(--border);}
+.panel-r{background:var(--bg2);border-left:1px solid var(--border);}
+.panel-c{background:var(--bg);overflow-y:auto;}
+
+/* ─── SECTION LABEL ───────────────────────────────────────── */
+.sec{font-size:10px;font-weight:700;letter-spacing:1.4px;color:var(--text3);
+  text-transform:uppercase;margin:14px 0 7px;display:flex;align-items:center;gap:5px;}
+.sec:first-child{margin-top:0;}
+
+/* ─── CARDS ───────────────────────────────────────────────── */
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);
+  padding:12px;margin-bottom:8px;box-shadow:var(--shadow);}
+.card-hdr{padding:10px 13px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;}
+.card-hdr .title{font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;}
+.card-hdr .sub{font-size:10px;color:var(--text3);font-family:var(--mono);}
+.card-body{padding:12px;}
+
+/* ─── BUTTONS ─────────────────────────────────────────────── */
+.btn{width:100%;padding:8px 11px;border-radius:8px;border:1px solid var(--border2);
+  background:var(--bg3);color:var(--text2);font-family:var(--font);font-size:11px;
+  font-weight:600;cursor:pointer;transition:all .15s;
+  display:flex;align-items:center;gap:7px;margin-bottom:6px;box-shadow:var(--shadow-sm);}
+.btn:hover{background:var(--bg4);}
+.btn.amber{border-color:#f5c060;color:var(--amber);background:var(--amber-l);}
+.btn.amber:hover{background:#ffe0a8;border-color:var(--amber);}
+.btn.vip{border-color:#d4a017;color:#a07000;background:#fffbe6;}
+.btn.vip:hover{background:#fff0a0;border-color:#d4a017;}
+.btn.red{border-color:#ffb3b3;color:var(--red);background:var(--red-l);}
+.btn.red:hover{background:#ffd0d0;border-color:var(--red);}
+.btn.green{border-color:#a3dfc3;color:var(--green);background:var(--green-l);}
+.btn.green:hover{background:#c6f0dc;border-color:var(--green);}
+
+/* ─── ALGO DROPDOWN ───────────────────────────────────────── */
+.algo-select-wrap{position:relative;margin-bottom:8px;}
+.algo-select{
+  width:100%;padding:7px 32px 7px 10px;border-radius:8px;
+  border:1px solid var(--border2);background:var(--bg3);
+  color:var(--text);font-family:var(--font);font-size:12px;font-weight:600;
+  cursor:pointer;appearance:none;-webkit-appearance:none;
+  box-shadow:var(--shadow-sm);transition:border-color .15s;
+}
+.algo-select:focus{outline:none;border-color:var(--amber);}
+.algo-select-arrow{position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  pointer-events:none;color:var(--text3);font-size:10px;}
+.algo-info-card{
+  background:var(--amber-l);border:1px solid #f5c060;border-radius:8px;
+  padding:9px 11px;font-size:11px;color:var(--amber);line-height:1.5;margin-bottom:8px;
+}
+.algo-info-title{font-weight:700;margin-bottom:2px;}
+.algo-info-desc{font-size:10px;color:#8a6000;line-height:1.5;}
+
+/* quantum slider */
+.quantum-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:11px;color:var(--text2);}
+.quantum-row input[type=range]{flex:1;accent-color:var(--purple);cursor:pointer;}
+.q-val{font-weight:700;color:var(--purple);font-family:var(--mono);}
+
+/* ─── ORDER FLOW TIMELINE ─────────────────────────────────── */
+.flow-steps{display:flex;align-items:center;gap:0;margin-bottom:14px;padding:10px;
+  background:var(--bg3);border:1px solid var(--border);border-radius:10px;
+  box-shadow:var(--shadow-sm);}
+.fstep{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative;}
+.fstep::after{content:'';position:absolute;right:-1px;top:12px;width:2px;height:2px;}
+.fstep-arrow{color:var(--text3);font-size:11px;flex-shrink:0;}
+.fstep-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:13px;border:2px solid var(--border);background:var(--bg4);
+  transition:all .3s;}
+.fstep-label{font-size:9px;font-weight:600;color:var(--text3);text-align:center;letter-spacing:-.1px;}
+.fstep.active .fstep-icon{background:var(--amber-l);border-color:var(--amber);}
+.fstep.active .fstep-label{color:var(--amber);}
+.fstep.done .fstep-icon{background:var(--green-l);border-color:var(--green);}
+.fstep.done .fstep-label{color:var(--green);}
+
+/* ─── QUEUE CHIPS ─────────────────────────────────────────── */
+.q-track{display:flex;gap:5px;flex-wrap:wrap;min-height:42px;align-items:center;padding:8px;}
+.chip{padding:4px 9px;border-radius:6px;font-size:10px;font-weight:600;border:1px solid;
+  font-family:var(--mono);display:flex;align-items:center;gap:4px;transition:all .25s;}
+.chip.vip{border-color:#e0b800;background:#fffbe6;color:#8a6a00;}
+.chip.normal{border-color:#a0c4f5;background:var(--blue-l);color:var(--blue);}
+.chip.next{box-shadow:0 0 0 2px var(--amber);}
+@keyframes chipIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+.chip.in{animation:chipIn .2s ease;}
+
+/* ─── ORDER TIMELINE CARDS ────────────────────────────────── */
+.order-cards{display:flex;flex-direction:column;gap:6px;padding:10px;}
+.ocard{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 11px;background:var(--bg3);border:1px solid var(--border);
+  border-radius:8px;box-shadow:var(--shadow-sm);transition:all .3s;
+  animation:slideIn .2s ease;
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.ocard.cooking{border-color:#f5c060;background:#fffdf5;}
+.ocard.done{border-color:#a3dfc3;background:var(--green-l);opacity:.85;}
+.ocard.dl{border-color:#ffb3b3;background:var(--red-l);animation:oflash .8s ease infinite;}
+@keyframes oflash{0%,100%{opacity:1}50%{opacity:.7}}
+.oc-icon{font-size:18px;flex-shrink:0;}
+.oc-info{flex:1;min-width:0;}
+.oc-name{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.oc-meta{font-size:9px;font-family:var(--mono);color:var(--text3);margin-top:1px;}
+.oc-stage{
+  font-size:9px;font-weight:700;padding:2px 7px;border-radius:5px;
+  white-space:nowrap;flex-shrink:0;
+}
+.oc-prog{margin-top:4px;height:3px;background:var(--bg4);border-radius:2px;overflow:hidden;}
+.oc-prog-bar{height:100%;border-radius:2px;transition:width .4s linear;background:var(--amber);}
+.ocard.done .oc-prog-bar{background:var(--green);}
+
+/* ─── CHEF PANEL (CPU cores) ──────────────────────────────── */
+.chefs-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.chef-card{
+  background:var(--bg3);border:1.5px solid var(--border);border-radius:10px;
+  padding:10px 8px;text-align:center;transition:all .3s;box-shadow:var(--shadow-sm);
+}
+.chef-card.busy{border-color:#f5c060;background:var(--amber-l);}
+.chef-card.deadlocked{border-color:var(--red);background:var(--red-l);
+  animation:cflash 1s ease infinite;}
+.chef-card.blocked{border-color:#c5b3ff;background:var(--purple-l);}
+@keyframes cflash{0%,100%{opacity:1}50%{opacity:.7}}
+.chef-emoji{font-size:24px;margin-bottom:4px;}
+.chef-name{font-size:10px;font-weight:700;color:var(--text);}
+.chef-state{font-size:9px;font-family:var(--mono);margin-top:2px;}
+.chef-order{font-size:9px;color:var(--amber);font-family:var(--mono);margin-top:3px;min-height:13px;}
+.chef-prog{margin-top:5px;height:3px;background:var(--bg4);border-radius:2px;overflow:hidden;}
+.chef-prog-bar{height:100%;border-radius:2px;transition:width .5s linear;}
+.chef-holds{font-size:8px;color:var(--text3);font-family:var(--mono);margin-top:2px;}
+
+/* ─── RESOURCE PANEL (stations) ──────────────────────────── */
+.stations-list{display:flex;flex-direction:column;gap:7px;}
+.station-row{
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:9px 11px;box-shadow:var(--shadow-sm);transition:border-color .2s;
+}
+.station-row.full{border-color:var(--red);}
+.st-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;}
+.st-name{font-size:11px;font-weight:700;}
+.st-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:5px;font-family:var(--mono);}
+.st-track{height:6px;background:var(--bg4);border-radius:3px;overflow:hidden;}
+.st-fill{height:100%;border-radius:3px;transition:width .4s,background .4s;}
+.st-foot{display:flex;justify-content:space-between;margin-top:4px;font-size:9px;font-family:var(--mono);color:var(--text3);}
+
+/* ─── METRICS (right panel) ───────────────────────────────── */
+.metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px;}
+.met{background:var(--bg3);border:1px solid var(--border);border-radius:9px;
+  padding:10px;text-align:center;box-shadow:var(--shadow-sm);}
+.met-val{font-size:22px;font-weight:700;line-height:1;letter-spacing:-1px;}
+.met-lbl{font-size:9px;color:var(--text3);font-family:var(--mono);margin-top:3px;text-transform:uppercase;}
+
+/* ─── WAIT BY ALGO ────────────────────────────────────────── */
+.wbar{display:flex;align-items:center;gap:7px;margin-bottom:5px;}
+.wbar-lbl{font-size:10px;font-family:var(--mono);width:34px;flex-shrink:0;font-weight:600;}
+.wbar-track{flex:1;height:5px;background:var(--bg4);border-radius:3px;overflow:hidden;}
+.wbar-fill{height:100%;border-radius:3px;transition:width .5s;}
+.wbar-val{font-size:9px;font-family:var(--mono);color:var(--text3);width:22px;text-align:right;}
+
+/* ─── THROUGHPUT ──────────────────────────────────────────── */
+.tp-wrap{display:flex;align-items:flex-end;gap:3px;height:44px;}
+.tp-col{flex:1;border-radius:2px 2px 0 0;transition:height .4s;min-width:3px;}
+
+/* ─── TRAFFIC ─────────────────────────────────────────────── */
+.traffic-bar{height:7px;background:var(--bg4);border-radius:4px;overflow:hidden;margin-bottom:5px;}
+.traffic-fill{height:100%;border-radius:4px;transition:width .5s,background .5s;}
+
+/* ─── LOG (collapsed to icons) ───────────────────────────────*/
+.log-stream{display:flex;flex-direction:column;gap:3px;max-height:140px;overflow-y:auto;}
+.log-item{display:flex;align-items:center;gap:6px;padding:3px 5px;border-radius:5px;
+  font-size:10px;font-family:var(--mono);background:var(--bg4);transition:all .2s;}
+.log-icon{font-size:12px;flex-shrink:0;}
+.log-text{color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.log-tick{color:var(--text3);font-size:9px;flex-shrink:0;margin-left:auto;padding-left:4px;}
+
+/* ─── DEADLOCK COLLAPSIBLE ───────────────────────────────── */
+.dl-section{}
+.dl-toggle{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  padding:7px 10px;border-radius:7px;border:1px solid var(--border2);
+  background:var(--bg3);cursor:pointer;font-family:var(--font);
+  font-size:11px;font-weight:600;color:var(--text2);transition:all .15s;
+  margin-bottom:4px;
+}
+.dl-toggle:hover{background:var(--red-l);border-color:var(--red);color:var(--red);}
+.dl-toggle.alert{background:var(--red-l);border-color:var(--red);color:var(--red);
+  animation:oflash .8s infinite;}
+.dl-toggle-icon{transition:transform .2s;font-size:9px;}
+.dl-toggle.open .dl-toggle-icon{transform:rotate(180deg);}
+.dl-body{display:none;padding-top:2px;}
+.dl-body.open{display:block;}
+
+/* deadlock alert */
+.dl-alert{background:var(--red-l);border:1px solid #ffb3b3;border-radius:8px;
+  padding:9px 11px;margin-bottom:8px;}
+.dl-title{font-size:11px;font-weight:700;color:var(--red);margin-bottom:3px;
+  display:flex;align-items:center;gap:5px;}
+.dl-desc{font-size:9px;font-family:var(--mono);color:#8a3a3a;line-height:1.5;}
+
+/* ─── RESOURCE ALLOCATION TABLE ─────────────────────────── */
+.res-tbl{width:100%;border-collapse:collapse;font-size:10px;font-family:var(--mono);}
+.res-tbl th{color:var(--text3);padding:4px 6px;border-bottom:1px solid var(--border);
+  font-weight:600;text-align:left;font-size:9px;text-transform:uppercase;}
+.res-tbl td{padding:4px 6px;border-bottom:1px solid var(--border);}
+.res-tbl tr:last-child td{border:none;}
+.res-tbl tr:hover td{background:var(--bg4);}
+.rdot{display:inline-block;width:7px;height:7px;border-radius:50%;vertical-align:middle;margin-right:3px;}
+
+/* ─── TABS (center) ───────────────────────────────────────── */
+.tab-bar{display:flex;gap:0;background:var(--bg3);border-bottom:1px solid var(--border);
+  padding:0 16px;position:sticky;top:0;z-index:100;}
+.tab{padding:9px 14px;font-size:11px;font-weight:600;cursor:pointer;color:var(--text3);
+  border-bottom:2px solid transparent;transition:all .15s;}
+.tab:hover{color:var(--text2);}
+.tab.act{color:var(--amber);border-bottom-color:var(--amber);}
+.view{display:none;} .view.act{display:block;}
+.view-pad{padding:14px;display:flex;flex-direction:column;gap:12px;}
+
+/* ─── GANTT ───────────────────────────────────────────────── */
+.gantt-wrap{padding:12px;}
+.gantt-row{display:flex;align-items:center;gap:7px;margin-bottom:5px;}
+.g-label{font-size:9px;font-family:var(--mono);color:var(--text2);width:46px;flex-shrink:0;text-align:right;font-weight:600;}
+.g-track{flex:1;height:20px;background:var(--bg4);border-radius:3px;position:relative;overflow:hidden;}
+.g-seg{position:absolute;top:2px;height:16px;border-radius:2px;display:flex;align-items:center;
+  justify-content:center;transition:all .3s;overflow:hidden;}
+.g-seg-txt{font-size:8px;font-family:var(--mono);color:rgba(255,255,255,.9);font-weight:700;}
+.g-ticks{display:flex;margin-left:53px;}
+.g-tick{font-size:8px;font-family:var(--mono);color:var(--text3);flex:1;text-align:left;}
+
+/* ─── COMPLETED TABLE ─────────────────────────────────────── */
+.comp-table{width:100%;border-collapse:collapse;font-size:10px;font-family:var(--mono);}
+.comp-table th{color:var(--text3);padding:5px 7px;border-bottom:1px solid var(--border);
+  text-align:left;font-weight:600;font-size:9px;text-transform:uppercase;}
+.comp-table td{padding:5px 7px;border-bottom:1px solid var(--border);}
+.comp-table tr:last-child td{border:none;}
+.comp-table tr:hover td{background:var(--bg4);}
+
+/* ─── SEMAPHORE VIEW ──────────────────────────────────────── */
+.sem-big-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.sem-card{background:var(--bg3);border:1px solid var(--border);border-radius:9px;
+  padding:10px;text-align:center;box-shadow:var(--shadow-sm);}
+.sem-val{font-size:28px;font-weight:700;line-height:1;margin-bottom:4px;}
+.sem-name{font-size:9px;font-family:var(--mono);color:var(--text3);margin-bottom:5px;}
+.sem-dots{display:flex;gap:3px;justify-content:center;margin-bottom:3px;flex-wrap:wrap;}
+.sdot{width:10px;height:10px;border-radius:50%;border:1.5px solid;transition:all .3s;}
+.sdot.free{border-color:var(--green);background:var(--green-l);}
+.sdot.used{border-color:var(--amber);background:var(--amber-l);}
+.sdot.full{border-color:var(--red);background:var(--red-l);animation:oflash 1s infinite;}
+.sem-sub{font-size:8px;font-family:var(--mono);color:var(--text3);}
+
+/* manual P/V */
+.pv-row{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px;}
+.pv-form{display:flex;flex-direction:column;gap:3px;flex:1;min-width:100px;}
+.pv-lbl{font-size:9px;font-family:var(--mono);color:var(--text3);letter-spacing:.05em;text-transform:uppercase;}
+.pv-sel{background:var(--bg3);border:1px solid var(--border2);border-radius:6px;
+  padding:6px 8px;color:var(--text);font-family:var(--mono);font-size:10px;width:100%;
+  transition:border-color .15s;}
+.pv-sel:focus{outline:none;border-color:var(--amber);}
+.pvbtn{padding:6px 12px;border-radius:6px;border:1px solid;font-family:var(--mono);
+  font-size:10px;font-weight:700;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.pvbtn.p{border-color:var(--red);color:var(--red);background:var(--red-l);}
+.pvbtn.p:hover{background:var(--red);color:#fff;}
+.pvbtn.v{border-color:var(--green);color:var(--green);background:var(--green-l);}
+.pvbtn.v:hover{background:var(--green);color:#fff;}
+
+/* ─── DINING PHILOSOPHERS ─────────────────────────────────── */
+.dine-canvas{width:100%;border:1px solid var(--border);border-radius:8px;background:var(--bg2);display:block;}
+
+/* ─── RAG ─────────────────────────────────────────────────── */
+.rag-canvas{width:100%;border:1px solid var(--border);border-radius:8px;background:var(--bg2);display:block;}
+
+/* ─── COFFMAN ─────────────────────────────────────────────── */
+.coffman-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px;}
+.coff{background:var(--bg3);border:1.5px solid var(--border);border-radius:9px;
+  padding:10px;text-align:center;transition:border-color .3s,background .3s;}
+.coff.active{border-color:var(--red);background:var(--red-l);}
+.coff-icon{font-size:18px;margin-bottom:4px;}
+.coff-name{font-size:10px;font-weight:700;color:var(--text);margin-bottom:2px;}
+.coff-desc{font-size:9px;color:var(--text3);font-family:var(--mono);line-height:1.4;margin-bottom:5px;}
+.coff-badge{font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;display:inline-block;}
+.coff-badge.on{background:var(--red-l);color:var(--red);border:1px solid #ffb3b3;}
+.coff-badge.off{background:var(--bg4);color:var(--text3);border:1px solid var(--border2);}
+
+/* ─── INFO BOX ────────────────────────────────────────────── */
+.info-box{background:var(--amber-l);border:1px solid #f5c060;border-left:3px solid var(--amber);
+  border-radius:0 8px 8px 0;padding:9px 11px;font-size:10px;color:#7a5000;line-height:1.6;margin-bottom:8px;}
+
+/* algo theory grid */
+.theory-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.tcard{background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:10px;box-shadow:var(--shadow-sm);}
+.tcard-title{font-size:10px;font-weight:700;margin-bottom:4px;}
+.tcard-body{font-size:9px;font-family:var(--mono);color:var(--text3);line-height:1.5;}
+
+/* ─── SCROLL ──────────────────────────────────────────────── */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+
+/* ─── DL STRATEGIES ───────────────────────────────────────── */
+.strat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.scard{background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:10px;box-shadow:var(--shadow-sm);}
+.scard-title{font-size:10px;font-weight:700;margin-bottom:3px;}
+.scard-body{font-size:9px;font-family:var(--mono);color:var(--text3);line-height:1.5;}
+</style>
+</head>
+<body>
+
+<!-- ─── HEADER ─────────────────────────────────────────── -->
+<div class="hdr">
+  <div class="logo">
+    <div class="logo-icon">🍽️</div>
+    <div>
+      <div class="logo-name">RestaurantOS <span style="font-weight:400;color:var(--text3)">Simulator</span></div>
+      <div class="logo-ver">v4 · Manual Orders · Round Robin Fix · CPU Scheduling</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <button class="hbtn sim" id="simBtn" onclick="toggleSim()">▶ Start</button>
+    <button class="hbtn" onclick="stepOnce()" style="color:var(--blue);border-color:var(--blue)">⏭ Step (1 Tick)</button>
+    <button class="hbtn" onclick="resetSim()" style="color:var(--text3)">↺ Reset</button>
+  </div>
+</div>
+
+<!-- ─── MAIN ───────────────────────────────────────────── -->
+<div class="main">
+
+<!-- ═══════════ LEFT PANEL — ORDER FLOW ══════════════ -->
+<div class="panel panel-l">
+
+  <!-- Order Flow pipeline -->
+  <div class="sec">📋 Order Flow</div>
+  <div class="flow-steps" id="flowSteps">
+    <div class="fstep" id="fs0">
+      <div class="fstep-icon">📥</div>
+      <div class="fstep-label">Received</div>
+    </div>
+    <div class="fstep-arrow">›</div>
+    <div class="fstep" id="fs1">
+      <div class="fstep-icon">📋</div>
+      <div class="fstep-label">Scheduled</div>
+    </div>
+    <div class="fstep-arrow">›</div>
+    <div class="fstep" id="fs2">
+      <div class="fstep-icon">🔥</div>
+      <div class="fstep-label">Cooking</div>
+    </div>
+    <div class="fstep-arrow">›</div>
+    <div class="fstep" id="fs3">
+      <div class="fstep-icon">🍽️</div>
+      <div class="fstep-label">Served</div>
+    </div>
+    <div class="fstep-arrow">›</div>
+    <div class="fstep" id="fs4">
+      <div class="fstep-icon">✅</div>
+      <div class="fstep-label">Done</div>
+    </div>
+  </div>
+
+  <!-- Manual Order Entry -->
+  <div class="sec">⚙ Add Process (Manual)</div>
+  <div class="card" style="padding:10px;">
+    <div style="display:flex;flex-direction:column;gap:7px;">
+
+      <div style="display:flex;flex-direction:column;gap:3px;">
+        <label class="pv-lbl">🍽 Dish (Process)</label>
+        <select class="pv-sel" id="selDish">
+          <option value="Burger">🍔 Burger</option>
+          <option value="Pizza">🍕 Pizza</option>
+          <option value="Salad">🥗 Salad</option>
+          <option value="Fries">🍟 Fries</option>
+          <option value="Steak">🥩 Steak</option>
+          <option value="Pasta">🍝 Pasta</option>
+          <option value="Cocktail">🍹 Cocktail</option>
+          <option value="Dessert">🍰 Dessert</option>
+        </select>
+      </div>
+
+      <div style="display:flex;gap:7px;">
+        <div style="flex:1;display:flex;flex-direction:column;gap:3px;">
+          <label class="pv-lbl">⏱ Burst Time</label>
+          <input type="number" id="inpBurst" min="1" max="20" value="4"
+            style="background:var(--bg3);border:1px solid var(--border2);border-radius:6px;
+            padding:6px 8px;color:var(--text);font-family:var(--mono);font-size:11px;width:100%;">
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:3px;">
+          <label class="pv-lbl">🎯 Priority</label>
+          <input type="number" id="inpPri" min="1" max="10" value="2"
+            style="background:var(--bg3);border:1px solid var(--border2);border-radius:6px;
+            padding:6px 8px;color:var(--text);font-family:var(--mono);font-size:11px;width:100%;">
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:3px;">
+        <label class="pv-lbl">👤 Type</label>
+        <select class="pv-sel" id="selType">
+          <option value="normal">Normal Customer</option>
+          <option value="vip">⭐ VIP Customer</option>
+        </select>
+      </div>
+
+      <button class="btn amber" onclick="addManualOrder()" style="margin-bottom:0;justify-content:center;">
+        ➕ Add to Ready Queue
+      </button>
+
+      <div style="font-size:9px;font-family:var(--mono);color:var(--text3);line-height:1.5;
+        background:var(--bg4);border-radius:6px;padding:6px 8px;">
+        💡 Burst Time = kitne ticks mein order complete hoga<br>
+        Priority = 1 (low) → 10 (high), VIP auto=10
+      </div>
+    </div>
+  </div>
+
+  <!-- Algorithm selector -->
+  <div class="sec">🧮 Algorithm</div>
+  <div class="algo-select-wrap">
+    <select class="algo-select" id="algoSelect" onchange="setAlgo(this.value)">
+      <option value="FCFS">FCFS — First Come First Served</option>
+      <option value="SJF">SJF — Shortest Job First</option>
+      <option value="RR">Round Robin</option>
+      <option value="PRI">Priority Scheduling</option>
+    </select>
+    <span class="algo-select-arrow">▾</span>
+  </div>
+  <div class="algo-info-card" id="algoInfoBox">
+    <div class="algo-info-title">FCFS — First Come First Served</div>
+    <div class="algo-info-desc">Orders served in arrival order. Simple but can cause convoy effect with long jobs blocking short ones.</div>
+  </div>
+  <div class="quantum-row">
+    <span>RR Quantum:</span>
+    <input type="range" min="1" max="6" value="2" oninput="setQuantum(this.value)">
+    <span class="q-val" id="qVal">2</span>
+  </div>
+
+  <!-- Queue -->
+  <div class="sec" style="margin-top:10px;">📥 Ready Queue
+    <span style="margin-left:auto;font-size:9px;font-family:var(--mono);letter-spacing:0;text-transform:none;color:var(--amber);" id="qCount">0 orders</span>
+  </div>
+  <div class="card" style="padding:0;">
+    <div class="q-track" id="qTrack">
+      <span style="color:var(--text3);font-size:10px;font-family:var(--mono)">Queue empty</span>
+    </div>
+  </div>
+
+  <!-- Deadlock collapsible -->
+  <div class="sec" style="margin-top:10px;">⚠ Deadlock Controls</div>
+  <div class="dl-section">
+    <button class="dl-toggle" id="dlToggle" onclick="toggleDL()">
+      <span>💀 Deadlock Controls</span>
+      <span class="dl-toggle-icon">▼</span>
+    </button>
+    <div class="dl-body" id="dlBody">
+      <div class="dl-alert" id="dlAlert" style="display:none;">
+        <div class="dl-title">⚠ DEADLOCK DETECTED</div>
+        <div class="dl-desc" id="dlDesc">Circular wait between chefs...</div>
+      </div>
+      <button class="btn red" onclick="triggerDeadlock()">💀 Trigger Deadlock</button>
+      <button class="btn green" onclick="resolveDeadlock()">✅ Resolve Deadlock</button>
+      <div class="card" style="padding:7px;">
+        <table class="res-tbl">
+          <thead><tr><th>Chef</th><th>Holds</th><th>Wants</th><th>State</th></tr></thead>
+          <tbody id="ragTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /left panel -->
+
+<!-- ═══════════ CENTER ════════════════════════════════ -->
+<div class="panel-c">
+  <div class="tab-bar">
+    <div class="tab act" onclick="switchTab('kitchen',this)">🍳 Kitchen</div>
+    <div class="tab" onclick="switchTab('scheduling',this)">📅 Scheduling</div>
+    <div class="tab" onclick="switchTab('semaphore',this)">🔐 Semaphores</div>
+    <div class="tab" onclick="switchTab('deadlock',this)">💀 Deadlock</div>
+  </div>
+
+  <!-- ── KITCHEN ── -->
+  <div class="view act" id="view-kitchen">
+    <div class="view-pad" style="padding-bottom:48px;">
+
+      <!-- Chef CPU cores -->
+      <div class="card" style="padding:0;">
+        <div class="card-hdr">
+          <div class="title">👨‍🍳 Chefs — CPU Cores</div>
+          <div class="sub" id="chefBusy">0/4 busy</div>
+        </div>
+        <div class="card-body">
+          <div class="chefs-grid" id="chefsGrid"></div>
+        </div>
+      </div>
+
+      <!-- Active Order Timeline -->
+      <div class="card" style="padding:0;">
+        <div class="card-hdr">
+          <div class="title">⏱ Active Orders — Flow Timeline</div>
+          <div class="sub" id="activeCount">—</div>
+        </div>
+        <div id="orderTimeline">
+          <div style="padding:14px;text-align:center;font-size:11px;color:var(--text3);font-family:var(--mono);">
+            No active orders — add orders and start the simulation
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── SCHEDULING ── -->
+  <div class="view" id="view-scheduling">
+    <div class="view-pad" style="padding-bottom:48px;">
+
+      <div class="card" style="padding:0;">
+        <div class="card-hdr">
+          <div class="title">📅 Gantt Chart — CPU Timeline</div>
+        </div>
+        <div class="gantt-wrap" id="ganttArea"></div>
+      </div>
+
+      <div class="card" style="padding:0;">
+        <div class="card-hdr">
+          <div class="title">📋 Completed Orders</div>
+          <div class="sub" id="compCount">0 orders</div>
+        </div>
+        <div class="card-body" style="padding:8px;">
+          <table class="comp-table" id="compTable">
+            <thead><tr><th>#</th><th>Dish</th><th>Type</th><th>Algo</th><th>Burst</th><th>Wait</th><th>Turn.</th></tr></thead>
+            <tbody id="compBody"></tbody>
+          </table>
+          <div id="compEmpty" style="font-size:10px;color:var(--text3);font-family:var(--mono);padding:12px;text-align:center;">No completed orders yet</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:12px;font-weight:700;margin-bottom:10px;">📖 Algorithm Theory</div>
+        <div class="theory-grid">
+          <div class="tcard"><div class="tcard-title" style="color:var(--blue)">FCFS</div><div class="tcard-body">Non-preemptive. Arrival order. Simple, no starvation, but convoy effect slows short jobs.</div></div>
+          <div class="tcard"><div class="tcard-title" style="color:var(--green)">SJF</div><div class="tcard-body">Non-preemptive. Shortest burst first. Optimal average wait. Risk of starvation for long orders.</div></div>
+          <div class="tcard"><div class="tcard-title" style="color:var(--purple)">Round Robin</div><div class="tcard-body">Preemptive. Each process gets Q ticks. Rotates after Q. Fair — no starvation. More switches.</div></div>
+          <div class="tcard"><div class="tcard-title" style="color:var(--amber)">Priority</div><div class="tcard-body">Preemptive. High priority first. VIP orders jump queue. Risk: low-priority starvation.</div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── SEMAPHORES ── -->
+  <div class="view" id="view-semaphore">
+    <div class="view-pad" style="padding-bottom:48px;">
+
+      <div class="card" style="padding:0;">
+        <div class="card-hdr"><div class="title">🔐 Semaphore Values — Live Counters</div></div>
+        <div class="card-body">
+          <div class="sem-big-grid" id="semBig"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:12px;font-weight:700;margin-bottom:10px;">🧪 Manual P() / V() Operations</div>
+        <div class="pv-row">
+          <div class="pv-form">
+            <label class="pv-lbl">Resource</label>
+            <select class="pv-sel" id="semRes">
+              <option value="grill">🔥 Grill (cap:2)</option>
+              <option value="oven">🫕 Oven (cap:1)</option>
+              <option value="prep">🔪 Prep (cap:3)</option>
+              <option value="fryer">🍟 Fryer (cap:2)</option>
+              <option value="plating">🍽 Plating (cap:2)</option>
+              <option value="bar">🍹 Bar (cap:1)</option>
+            </select>
+          </div>
+          <div class="pv-form">
+            <label class="pv-lbl">Chef (Process)</label>
+            <select class="pv-sel" id="semChef">
+              <option value="0">👨‍🍳 Marco</option>
+              <option value="1">👩‍🍳 Aisha</option>
+              <option value="2">🧑‍🍳 Liang</option>
+              <option value="3">👩‍🍳 Sofia</option>
+            </select>
+          </div>
+          <button class="pvbtn p" onclick="semP()">P() Acquire</button>
+          <button class="pvbtn v" onclick="semV()">V() Release</button>
+        </div>
+        <div class="info-box">
+          <strong style="color:var(--red)">P(s) — Wait:</strong> Decrement semaphore. If s &lt; 0, process blocks and joins wait queue.<br>
+          <strong style="color:var(--green)">V(s) — Signal:</strong> Increment semaphore. If processes waiting, wake one up.
+        </div>
+      </div>
+
+      <div class="card" style="padding:0;">
+        <div class="card-hdr">
+          <div class="title">🍽️ Dining Philosophers</div>
+          <div style="display:flex;gap:6px;">
+            <button class="pvbtn p" style="font-size:10px;padding:4px 10px" onclick="dineStep()">▶ Step</button>
+            <button class="pvbtn v" style="font-size:10px;padding:4px 10px" onclick="dineReset()">↺ Reset</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <canvas class="dine-canvas" id="dineCanvas" width="560" height="240"></canvas>
+          <div id="dineStatus" style="font-size:9px;font-family:var(--mono);color:var(--text3);margin-top:7px;line-height:1.5;text-align:center;">
+            5 philosophers share 5 forks. Each needs both adjacent forks to eat. Click Step to simulate.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── DEADLOCK ── -->
+  <div class="view" id="view-deadlock">
+    <div class="view-pad" style="padding-bottom:48px;">
+
+      <div class="card" style="padding:0;">
+        <div class="card-hdr"><div class="title">🕸️ Resource Allocation Graph (RAG)</div></div>
+        <div class="card-body">
+          <canvas class="rag-canvas" id="ragCanvas" height="190"></canvas>
+          <div style="font-size:9px;font-family:var(--mono);color:var(--text3);margin-top:7px;line-height:1.6;">
+            <span style="color:var(--blue)">●</span> Circle = Process &nbsp;|&nbsp;
+            <span style="color:var(--amber)">■</span> Square = Resource &nbsp;|&nbsp;
+            <span style="color:var(--amber)">→</span> Request &nbsp;|&nbsp;
+            <span style="color:var(--green)">→</span> Allocation &nbsp;|&nbsp;
+            <span style="color:var(--red)">⟳</span> Cycle = Deadlock
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:12px;font-weight:700;margin-bottom:10px;">⚡ Coffman's 4 Necessary Conditions</div>
+        <div class="coffman-grid" id="coffmanGrid">
+          <div class="coff" id="coff0"><div class="coff-icon">🔒</div><div class="coff-name">Mutual Exclusion</div><div class="coff-desc">Oven used by one chef at a time</div><span class="coff-badge on" id="cb0">ACTIVE</span></div>
+          <div class="coff" id="coff1"><div class="coff-icon">🤲</div><div class="coff-name">Hold &amp; Wait</div><div class="coff-desc">Chef holds Grill, waits for Oven</div><span class="coff-badge off" id="cb1">INACTIVE</span></div>
+          <div class="coff" id="coff2"><div class="coff-icon">🚫</div><div class="coff-name">No Preemption</div><div class="coff-desc">Can't take station from a chef</div><span class="coff-badge on" id="cb2">ACTIVE</span></div>
+          <div class="coff" id="coff3"><div class="coff-icon">🔄</div><div class="coff-name">Circular Wait</div><div class="coff-desc">Marco→Oven, Aisha→Grill: cycle!</div><span class="coff-badge off" id="cb3">INACTIVE</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:12px;font-weight:700;margin-bottom:8px;">🛡️ Deadlock Handling Strategies</div>
+        <div class="strat-grid">
+          <div class="scard"><div class="scard-title" style="color:var(--green)">Prevention</div><div class="scard-body">Break one of 4 conditions. Force all-or-nothing resource requests (breaks Hold &amp; Wait).</div></div>
+          <div class="scard"><div class="scard-title" style="color:var(--blue)">Avoidance (Banker's)</div><div class="scard-body">Before granting, check if system stays in "safe state". Like a bank approving loans carefully.</div></div>
+          <div class="scard"><div class="scard-title" style="color:var(--amber)">Detection &amp; Recovery</div><div class="scard-body">Allow deadlock, detect cycle in RAG, then terminate victim process to release resources.</div></div>
+          <div class="scard"><div class="scard-title" style="color:var(--purple)">Ostrich Algorithm</div><div class="scard-body">Ignore rare deadlocks entirely. Used in many real UNIX/Linux systems for infrequent cases.</div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /center -->
+
+<!-- ═══════════ RIGHT PANEL — CHEF + RESOURCE ════════ -->
+<div class="panel panel-r">
+
+  <!-- Metrics -->
+  <div class="sec">📊 Metrics</div>
+  <div class="metrics-grid">
+    <div class="met"><div class="met-val" id="mServed" style="color:var(--green)">0</div><div class="met-lbl">Served</div></div>
+    <div class="met"><div class="met-val" id="mWait"   style="color:var(--amber)">0t</div><div class="met-lbl">Avg Wait</div></div>
+    <div class="met"><div class="met-val" id="mUtil"   style="color:var(--blue)">0%</div><div class="met-lbl">CPU Util</div></div>
+    <div class="met"><div class="met-val" id="mDL"     style="color:var(--red)">0</div><div class="met-lbl">Deadlocks</div></div>
+  </div>
+
+  <!-- Kitchen Stations as progress bars -->
+  <div class="sec">🔒 Kitchen Stations — Semaphores</div>
+  <div class="stations-list" id="stationsList"></div>
+
+  <!-- Wait by algorithm -->
+  <div class="sec" style="margin-top:10px;">⏱ Wait by Algorithm</div>
+  <div class="card" id="waitBars" style="padding:10px;">
+    <div style="font-size:10px;color:var(--text3);font-family:var(--mono)">No data yet…</div>
+  </div>
+
+  <!-- Throughput -->
+  <div class="sec">📈 Throughput</div>
+  <div class="card" style="padding:10px;">
+    <div class="tp-wrap" id="tpWrap"></div>
+  </div>
+
+  <!-- Traffic -->
+  <div class="sec">🚦 Traffic</div>
+  <div class="card" style="padding:10px;">
+    <div class="traffic-bar"><div class="traffic-fill" id="trafficFill" style="width:0%"></div></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+      <span id="trafficLabel" style="font-size:10px;font-family:var(--mono);color:var(--green);font-weight:600;">0%</span>
+      <span id="trafficStatus" style="font-size:10px;font-family:var(--mono);color:var(--text3);">Low — Normal</span>
+    </div>
+  </div>
+
+  <!-- Log stream (icon-based) -->
+  <div class="sec">📝 Live Log</div>
+  <div class="log-stream" id="logStream">
+    <div style="font-size:10px;color:var(--text3);font-family:var(--mono);padding:6px;">System ready…</div>
+  </div>
+
+</div><!-- /right panel -->
+
+</div><!-- /main -->
+
+<!-- ─── FOOTER STATUS BAR ──────────────────────────────────── -->
+<div class="footer-bar">
+  <div class="fb-item">
+    <div class="fb-dot green pulse"></div>
+    <span class="fb-label">System</span>
+    <span class="fb-value" id="fb-sys">Ready</span>
+  </div>
+  <div class="fb-item">
+    <span class="fb-label">Algo</span>
+    <span class="fb-value" style="color:var(--blue)" id="algoStatus">FCFS</span>
+  </div>
+  <div class="fb-item">
+    <span class="fb-label">Tick</span>
+    <span class="fb-value" id="tickStatus">0</span>
+  </div>
+  <div class="fb-item">
+    <span class="fb-label">Queue</span>
+    <span class="fb-value" id="queueStatus">0</span>
+  </div>
+  <div class="fb-item">
+    <span class="fb-label">Served</span>
+    <span class="fb-value" style="color:var(--green)" id="servedStatus">0</span>
+  </div>
+  <div class="fb-item">
+    <span class="fb-label">Mode</span>
+    <span class="fb-value" id="fb-mode">Normal</span>
+  </div>
+  <div class="fb-spacer"></div>
+  <div class="fb-item" style="border-right:none;">
+    <span class="fb-chip dl" id="dlPill">⚠ DEADLOCK</span>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════
+// DATA
+// ════════════════════════════════
+const CHEFS = [
+  {id:0,name:'Chef Marco',short:'Marco',emoji:'👨‍🍳',state:'free',order:null,progress:0,holds:null,wants:null,rrTick:0},
+  {id:1,name:'Chef Aisha',short:'Aisha',emoji:'👩‍🍳',state:'free',order:null,progress:0,holds:null,wants:null,rrTick:0},
+  {id:2,name:'Chef Liang',short:'Liang',emoji:'🧑‍🍳',state:'free',order:null,progress:0,holds:null,wants:null,rrTick:0},
+  {id:3,name:'Chef Sofia',short:'Sofia',emoji:'👩‍🍳',state:'free',order:null,progress:0,holds:null,wants:null,rrTick:0},
+];
+const STATIONS = [
+  {id:'grill',  name:'🔥 Grill',    max:2,used:0,pWait:[]},
+  {id:'oven',   name:'🫕 Oven',     max:1,used:0,pWait:[]},
+  {id:'prep',   name:'🔪 Prep',     max:3,used:0,pWait:[]},
+  {id:'fryer',  name:'🍟 Fryer',    max:2,used:0,pWait:[]},
+  {id:'plating',name:'🍽 Plating',  max:2,used:0,pWait:[]},
+  {id:'bar',    name:'🍹 Bar',      max:1,used:0,pWait:[]},
+];
+const DISHES = [
+  {name:'Burger',  time:4,station:'grill',  pri:2,emoji:'🍔'},
+  {name:'Pizza',   time:6,station:'oven',   pri:2,emoji:'🍕'},
+  {name:'Salad',   time:2,station:'prep',   pri:1,emoji:'🥗'},
+  {name:'Fries',   time:3,station:'fryer',  pri:1,emoji:'🍟'},
+  {name:'Steak',   time:8,station:'grill',  pri:3,emoji:'🥩'},
+  {name:'Pasta',   time:5,station:'oven',   pri:2,emoji:'🍝'},
+  {name:'Cocktail',time:2,station:'bar',    pri:1,emoji:'🍹'},
+  {name:'Dessert', time:3,station:'plating',pri:1,emoji:'🍰'},
+];
+
+let S = {
+  tick:0,running:false,algo:'FCFS',mode:'normal',quantum:2,
+  orderId:1,deadlocked:false,deadlockChefs:[],
+  queue:[],completedOrders:[],
+  gantt:[[],[],[],[]],
+  throughput:[],waitTimes:{},
+  stats:{served:0,totalWait:0,deadlocks:0,busy:0,ticks:0},
+  interval:null,
+};
+let logCount=0;
+let dlOpen=false;
+
+// Dining Philosophers
+const PHIL_N=5;
+const PHIL_NAMES=['Marco','Aisha','Liang','Sofia','Ravi'];
+let phils=Array(PHIL_N).fill(0).map((_,i)=>({name:PHIL_NAMES[i],state:'thinking',hunger:0,eating:0}));
+let forks=Array(PHIL_N).fill(null);
+
+// ════════════════════════════════
+// LOG (icon-based)
+// ════════════════════════════════
+const LOG_ICONS={i:'ℹ️',w:'⚠️',e:'❌',s:'✅',y:'🔧'};
+function log(msg,type='i'){
+  const stream=document.getElementById('logStream');
+  const d=document.createElement('div');
+  d.className='log-item';
+  d.innerHTML=`<span class="log-icon">${LOG_ICONS[type]||'ℹ️'}</span>
+    <span class="log-text">${msg}</span>
+    <span class="log-tick">${S.tick}</span>`;
+  stream.insertBefore(d,stream.firstChild);
+  if(++logCount>60) stream.lastChild?.remove();
+}
+
+// ════════════════════════════════
+// ORDER MANAGEMENT
+// ════════════════════════════════
+function makeOrder(dishName, burstTime, type, customPri){
+  const dish = DISHES.find(d=>d.name===dishName) || DISHES[0];
+  const vip = type==='vip';
+  const bt = parseInt(burstTime) || dish.time;
+  const pri = customPri ? parseInt(customPri) : (vip ? 10 : dish.pri);
+  return {id:S.orderId++, dish:{...dish, time:bt}, type, priority:pri,
+    arrivalTick:S.tick, timeLeft:bt, totalTime:bt, algo:S.algo};
+}
+function addManualOrder(){
+  const dishName = document.getElementById('selDish').value;
+  const burstTime = document.getElementById('inpBurst').value;
+  const type = document.getElementById('selType').value;
+  const pri = document.getElementById('inpPri').value;
+  if(!burstTime || parseInt(burstTime)<1){
+    alert('Please enter a valid burst time (≥1)'); return;
+  }
+  const o = makeOrder(dishName, burstTime, type, pri);
+  S.queue.push(o);
+  log(`Order #${o.id} ${o.dish.emoji} ${o.dish.name} BT=${o.totalTime}t PRI=${o.priority} [${type.toUpperCase()}]`, type==='vip'?'w':'i');
+  renderQueue(); updateFooter();
+}
+// kept for deadlock internal use only
+function addOrder(type){
+  const o = makeOrder(DISHES[0].name, DISHES[0].time, type, null);
+  S.queue.push(o);
+  renderQueue(); updateFooter();
+}
+
+// ════════════════════════════════
+// SCHEDULING
+// ════════════════════════════════
+function getNextOrder(){
+  if(!S.queue.length) return null;
+  if(S.algo==='FCFS') return S.queue[0];
+  if(S.algo==='SJF')  return [...S.queue].sort((a,b)=>a.timeLeft-b.timeLeft)[0];
+  if(S.algo==='PRI')  return [...S.queue].sort((a,b)=>b.priority-a.priority)[0];
+  if(S.algo==='RR')   return S.queue[0];
+  return S.queue[0];
+}
+function tryAssign(chef){
+  const order=getNextOrder();
+  if(!order) return;
+  const station=STATIONS.find(s=>s.id===order.dish.station);
+  if(station.used>=station.max){
+    chef.wants=station.name;
+    log(`${chef.short} waiting — ${station.name} full (sem=0)`,'w');
+    return;
+  }
+  const idx=S.queue.indexOf(order);
+  S.queue.splice(idx,1);
+  station.used++;
+  chef.state='busy';chef.order=order;chef.holds=station.id;
+  chef.wants=null;chef.progress=0;chef.rrTick=0;
+  log(`${chef.emoji} ${chef.short} started ${order.dish.emoji} ${order.dish.name} @ ${station.name}`,'i');
+}
+function completeOrder(chef){
+  const waitTime=S.tick-chef.order.arrivalTick;
+  S.stats.served++;S.stats.totalWait+=waitTime;
+  const k=chef.order.algo;
+  S.waitTimes[k]=S.waitTimes[k]||[];
+  S.waitTimes[k].push(waitTime);
+  S.completedOrders.unshift({id:chef.order.id,dish:chef.order.dish,type:chef.order.type,
+    algo:k,burst:chef.order.totalTime,wait:waitTime,turnaround:waitTime});
+  if(S.completedOrders.length>30) S.completedOrders.pop();
+  log(`✅ #${chef.order.id} ${chef.order.dish.emoji} done! Wait:${waitTime}t`,'s');
+  freeChef(chef);
+}
+function freeChef(chef){
+  if(chef.holds){const st=STATIONS.find(s=>s.id===chef.holds);if(st)st.used=Math.max(0,st.used-1);}
+  chef.state='free';chef.order=null;chef.holds=null;chef.wants=null;chef.progress=0;chef.rrTick=0;
+}
+
+// ════════════════════════════════
+// TICK
+// ════════════════════════════════
+function tick(){
+  S.tick++;S.stats.ticks++;
+  // No auto-spawn — only manually added orders are processed
+  let busyCount=0;
+  CHEFS.forEach((chef,ci)=>{
+    if(chef.state==='deadlocked'){busyCount++;return;}
+    if(chef.state==='busy'){
+      busyCount++;
+      // Record gantt BEFORE decrement so the slot is always captured
+      S.gantt[ci].push({algo:S.algo.toLowerCase(),label:`#${chef.order.id}`,color:algoColor(S.algo)});
+      if(S.algo==='RR'){
+        // RR: increment quantum counter first, then decrement timeLeft exactly once
+        chef.rrTick++;
+        chef.order.timeLeft--;
+        chef.progress=Math.min(100,((chef.order.totalTime-chef.order.timeLeft)/chef.order.totalTime)*100);
+        if(chef.order.timeLeft<=0){
+          completeOrder(chef); // order finished within this quantum
+        } else if(chef.rrTick>=S.quantum){
+          // Quantum expired — requeue at back of ready queue
+          chef.rrTick=0;
+          const rq=chef.order;
+          log(`RR: ${chef.short} quantum(${S.quantum}) expired → #${rq.id} requeued (${rq.timeLeft}t left)`,'w');
+          freeChef(chef);
+          S.queue.push(rq);
+        }
+        // Early return — do NOT fall through to the non-RR decrement below
+        return;
+      }
+      // Non-RR algorithms: single decrement here
+      chef.order.timeLeft--;
+      chef.progress=Math.min(100,((chef.order.totalTime-chef.order.timeLeft)/chef.order.totalTime)*100);
+      if(chef.order && chef.order.timeLeft<=0) completeOrder(chef);
+    }
+    if(chef.state==='free'){
+      chef.wants=null;
+      if(S.queue.length>0) tryAssign(chef);
+    }
+  });
+  S.stats.busy+=busyCount;
+  S.throughput.push(busyCount>0?1:0);
+  if(S.throughput.length>22) S.throughput.shift();
+  renderAll();
+}
+function algoColor(a){return{FCFS:'#1c6ecf',SJF:'#1a8c5e',RR:'#7c3aed',PRI:'#e07c00'}[a]||'#1c6ecf';}
+
+// ════════════════════════════════
+// DEADLOCK
+// ════════════════════════════════
+function triggerDeadlock(){
+  if(S.deadlocked) return;
+  const c0=CHEFS[0],c1=CHEFS[1];
+  const grill=STATIONS[0],oven=STATIONS[1];
+  grill.used=grill.max;oven.used=oven.max;
+  freeChef(c0);freeChef(c1);
+  c0.state='deadlocked';c0.holds='grill';c0.wants='oven';
+  c1.state='deadlocked';c1.holds='oven';c1.wants='grill';
+  S.deadlocked=true;S.deadlockChefs=[0,1];S.stats.deadlocks++;
+  const dlAlert=document.getElementById('dlAlert');
+  dlAlert.style.display='block';
+  document.getElementById('dlPill').classList.add('show');
+  document.getElementById('dlDesc').textContent=`${c0.short} holds Grill→wants Oven. ${c1.short} holds Oven→wants Grill. Circular wait!`;
+  document.getElementById('dlToggle').classList.add('alert','open');
+  document.getElementById('dlBody').classList.add('open');
+  dlOpen=true;
+  ['cb1','cb3'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent='ACTIVE';el.className='coff-badge on';}});
+  ['coff1','coff3'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('active');});
+  log(`💀 DEADLOCK: ${c0.short} ↔ ${c1.short} — circular wait!`,'e');
+  renderAll();drawRAG();
+}
+function resolveDeadlock(){
+  if(!S.deadlocked){log('No active deadlock','w');return;}
+  S.deadlockChefs.forEach(ci=>{
+    const chef=CHEFS[ci];
+    if(chef.holds){const st=STATIONS.find(s=>s.id===chef.holds);if(st)st.used=Math.max(0,st.used-1);}
+    chef.state='free';chef.order=null;chef.holds=null;chef.wants=null;chef.progress=0;
+  });
+  S.deadlocked=false;S.deadlockChefs=[];
+  document.getElementById('dlAlert').style.display='none';
+  document.getElementById('dlPill').classList.remove('show');
+  document.getElementById('dlToggle').classList.remove('alert');
+  ['cb1','cb3'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent='INACTIVE';el.className='coff-badge off';}});
+  ['coff1','coff3'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('active');});
+  log('✅ Deadlock resolved — victim terminated, resources freed','s');
+  renderAll();drawRAG();
+}
+
+// ════════════════════════════════
+// MANUAL SEMAPHORE
+// ════════════════════════════════
+function semP(){
+  const stId=document.getElementById('semRes').value;
+  const ci=parseInt(document.getElementById('semChef').value);
+  const st=STATIONS.find(s=>s.id===stId);
+  const chef=CHEFS[ci];
+  if(st.used<st.max){st.used++;chef.holds=stId;log(`P() ${chef.short} acquired ${st.name} [sem=${st.max-st.used}]`,'s');}
+  else{st.pWait.push(ci);if(chef.state==='free')chef.state='blocked';log(`P() ${chef.short} BLOCKED on ${st.name} → wait queue`,'e');}
+  renderAll();
+}
+function semV(){
+  const stId=document.getElementById('semRes').value;
+  const ci=parseInt(document.getElementById('semChef').value);
+  const st=STATIONS.find(s=>s.id===stId);
+  const chef=CHEFS[ci];
+  if(chef.holds===stId){
+    st.used=Math.max(0,st.used-1);chef.holds=null;
+    log(`V() ${chef.short} released ${st.name} [sem=${st.max-st.used}]`,'s');
+    if(st.pWait.length>0){
+      const nextCi=st.pWait.shift();const nextChef=CHEFS[nextCi];
+      st.used++;nextChef.holds=stId;
+      if(nextChef.state==='blocked')nextChef.state='free';
+      log(`→ ${nextChef.short} unblocked from ${st.name} wait queue`,'s');
+    }
+  } else {log(`${chef.short} does not hold ${st.name}`,'w');}
+  renderAll();
+}
+
+// ════════════════════════════════
+// DINING PHILOSOPHERS
+// ════════════════════════════════
+function dineStep(){
+  let msg='';
+  phils.forEach((p,i)=>{
+    const L=i,R=(i+1)%PHIL_N;
+    if(p.state==='thinking'){p.hunger++;if(p.hunger>=2){p.state='hungry';msg+=`${p.name} hungry. `;}}
+    else if(p.state==='hungry'){
+      if(forks[L]===null&&forks[R]===null){forks[L]=i;forks[R]=i;p.state='eating';p.hunger=0;p.eating=0;msg+=`${p.name} eating. `;}
+      else{msg+=`${p.name} waiting for fork. `;}
+    } else if(p.state==='eating'){
+      p.eating++;if(p.eating>=2){forks[L]=null;forks[R]=null;p.state='thinking';p.hunger=0;msg+=`${p.name} done. `;}
+      else{msg+=`${p.name} still eating. `;}
+    }
+  });
+  document.getElementById('dineStatus').textContent=msg||'All philosophers thinking...';
+  drawDine();
+}
+function dineReset(){
+  phils=Array(PHIL_N).fill(0).map((_,i)=>({name:PHIL_NAMES[i],state:'thinking',hunger:0,eating:0}));
+  forks=Array(PHIL_N).fill(null);
+  document.getElementById('dineStatus').textContent='5 philosophers share 5 forks. Click Step to simulate.';
+  drawDine();
+}
+function drawDine(){
+  const canvas=document.getElementById('dineCanvas');if(!canvas)return;
+  const ctx=canvas.getContext('2d');const W=canvas.width,H=canvas.height;
+  const cx=W/2,cy=H/2,R=82,PR=24,FR=10;
+  ctx.clearRect(0,0,W,H);
+  for(let i=0;i<PHIL_N;i++){
+    const angle=(i/PHIL_N)*2*Math.PI-Math.PI/2+Math.PI/PHIL_N;
+    const fx=cx+Math.cos(angle)*R*0.56,fy=cy+Math.sin(angle)*R*0.56;
+    const held=forks[i]!==null;
+    ctx.beginPath();ctx.arc(fx,fy,FR,0,2*Math.PI);
+    ctx.fillStyle=held?'#d63030':'#1a8c5e';ctx.fill();
+    ctx.strokeStyle='#e2dfd9';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.font='12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('🍴',fx,fy);
+    ctx.fillStyle='#9c9790';ctx.font='8px DM Mono,monospace';ctx.fillText(`F${i}`,fx,fy+FR+9);
+  }
+  for(let i=0;i<PHIL_N;i++){
+    const angle=(i/PHIL_N)*2*Math.PI-Math.PI/2;
+    const px=cx+Math.cos(angle)*R,py=cy+Math.sin(angle)*R;
+    const s=phils[i].state;
+    const col=s==='eating'?'#1a8c5e':s==='hungry'?'#e07c00':'#1c6ecf';
+    ctx.beginPath();ctx.arc(px,py,PR,0,2*Math.PI);
+    ctx.fillStyle=col+'22';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();
+    ctx.font='16px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(['👨‍🍳','👩‍🍳','🧑‍🍳','👩‍🍳','👨‍🍳'][i],px,py);
+    ctx.fillStyle=col;ctx.font='8px DM Mono,monospace';ctx.textAlign='center';
+    ctx.fillText(phils[i].name,px,py+PR+10);
+    ctx.fillStyle='#9c9790';ctx.font='7px DM Mono,monospace';ctx.fillText(s,px,py+PR+20);
+  }
+  const legends=[{c:'#1c6ecf',l:'thinking'},{c:'#e07c00',l:'hungry'},{c:'#1a8c5e',l:'eating'},{c:'#d63030',l:'fork held'}];
+  legends.forEach((lv,i)=>{
+    ctx.beginPath();ctx.arc(12,H-32+i*11,4,0,2*Math.PI);ctx.fillStyle=lv.c;ctx.fill();
+    ctx.fillStyle='#5a5550';ctx.font='8px DM Mono,monospace';ctx.textAlign='left';ctx.fillText(lv.l,20,H-29+i*11);
+  });
+}
+
+// ════════════════════════════════
+// RAG CANVAS
+// ════════════════════════════════
+function drawRAG(){
+  const canvas=document.getElementById('ragCanvas');if(!canvas)return;
+  const W=canvas.offsetWidth||canvas.width;canvas.width=W;
+  const H=canvas.height;const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  const activeChefs=CHEFS.filter(c=>c.state!=='free'||c.holds||c.wants);
+  if(activeChefs.length===0&&!S.deadlocked){
+    ctx.fillStyle='#9c9790';ctx.font='11px DM Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('Add orders and start simulation to see the RAG',W/2,H/2);return;
+  }
+  const showChefs=CHEFS.slice(0,4);const showStations=STATIONS.slice(0,4);
+  const pX=80,rX=W-90;const pY=i=>35+i*42,rY=i=>35+i*42;
+  function arrow(x1,y1,x2,y2,color){
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+    const angle=Math.atan2(y2-y1,x2-x1);
+    ctx.beginPath();ctx.moveTo(x2,y2);
+    ctx.lineTo(x2-9*Math.cos(angle-.4),y2-9*Math.sin(angle-.4));
+    ctx.lineTo(x2-9*Math.cos(angle+.4),y2-9*Math.sin(angle+.4));
+    ctx.closePath();ctx.fill();
+  }
+  showChefs.forEach((chef,ci)=>{
+    if(!chef.holds)return;
+    const ri=showStations.findIndex(s=>s.id===chef.holds);if(ri<0)return;
+    arrow(rX-12,rY(ri),pX+26,pY(ci),S.deadlocked?'#d63030':'#1a8c5e');
+  });
+  showChefs.forEach((chef,ci)=>{
+    if(!chef.wants)return;
+    const ri=showStations.findIndex(s=>s.id===chef.wants||s.name===chef.wants||s.id===chef.wants);
+    if(ri<0)return;
+    arrow(pX+26,pY(ci),rX-12,rY(ri),S.deadlocked?'#d63030':'#e07c00');
+  });
+  showChefs.forEach((chef,ci)=>{
+    const col=chef.state==='deadlocked'?'#d63030':chef.state==='busy'?'#e07c00':'#1c6ecf';
+    ctx.beginPath();ctx.arc(pX,pY(ci),22,0,2*Math.PI);
+    ctx.fillStyle=col+'22';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=S.deadlocked&&chef.state==='deadlocked'?2.5:1.5;ctx.stroke();
+    ctx.font='15px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(chef.emoji,pX,pY(ci));
+    ctx.fillStyle='#1a1816';ctx.font='8px DM Mono,monospace';ctx.fillText(chef.short,pX,pY(ci)+28);
+  });
+  showStations.forEach((st,ri)=>{
+    const full=st.used>=st.max;const col=full?(S.deadlocked?'#d63030':'#e07c00'):'#1a8c5e';
+    ctx.fillStyle=col+'22';ctx.strokeStyle=col;ctx.lineWidth=full&&S.deadlocked?2.5:1.5;
+    ctx.beginPath();ctx.rect(rX-12,rY(ri)-13,24,24);ctx.fill();ctx.stroke();
+    ctx.font='11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(st.name.slice(0,2),rX,rY(ri));
+    ctx.fillStyle='#5a5550';ctx.font='8px DM Mono,monospace';ctx.fillText(`${st.name.replace(/[^\w ]/g,'').trim()} (${st.used}/${st.max})`,rX,rY(ri)+22);
+  });
+  if(S.deadlocked){
+    ctx.fillStyle='#d63030';ctx.font='bold 10px DM Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('⚠ CYCLE DETECTED — DEADLOCK',W/2,H-8);
+  }
+}
+
+// ════════════════════════════════
+// RENDER FUNCTIONS
+// ════════════════════════════════
+function renderQueue(){
+  const track=document.getElementById('qTrack');
+  document.getElementById('qCount').textContent=`${S.queue.length} order${S.queue.length!==1?'s':''}`;
+  if(!S.queue.length){track.innerHTML='<span style="color:var(--text3);font-size:10px;font-family:var(--mono)">Queue empty</span>';return;}
+  let sorted=[...S.queue];
+  if(S.algo==='SJF') sorted.sort((a,b)=>a.timeLeft-b.timeLeft);
+  if(S.algo==='PRI') sorted.sort((a,b)=>b.priority-a.priority);
+  track.innerHTML=sorted.map((o,i)=>`
+    <div class="chip ${o.type} ${i===0?'next in':''}">
+      ${o.dish.emoji} #${o.id} <span style="opacity:.55;font-size:8px">${o.timeLeft}t</span>
+    </div>`).join('');
+}
+
+function renderChefs(){
+  const grid=document.getElementById('chefsGrid');
+  const busy=CHEFS.filter(c=>c.state==='busy'||c.state==='deadlocked').length;
+  document.getElementById('chefBusy').textContent=`${busy}/4 busy`;
+  grid.innerHTML=CHEFS.map(chef=>{
+    const sc=chef.state==='deadlocked'?'var(--red)':chef.state==='busy'?'var(--amber)':chef.state==='blocked'?'var(--purple)':'var(--green)';
+    const sl=chef.state==='deadlocked'?'💀 deadlocked':chef.state==='busy'?'⚙ cooking':chef.state==='blocked'?'⏸ blocked':'✓ idle';
+    return `<div class="chef-card ${chef.state}">
+      <div class="chef-emoji">${chef.emoji}</div>
+      <div class="chef-name">${chef.short}</div>
+      <div class="chef-state" style="color:${sc}">${sl}</div>
+      <div class="chef-order">${chef.order?`${chef.order.dish.emoji} #${chef.order.id}`:chef.wants?`⏳ ${chef.wants}`:''}</div>
+      ${chef.holds?`<div class="chef-holds">holds: ${chef.holds}</div>`:''}
+      <div class="chef-prog"><div class="chef-prog-bar" style="width:${chef.progress}%;background:${sc}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderStations(){
+  const list=document.getElementById('stationsList');
+  list.innerHTML=STATIONS.map(st=>{
+    const full=st.used>=st.max;
+    const pct=Math.round((st.used/st.max)*100);
+    const col=full?'var(--red)':st.used>0?'var(--amber)':'var(--green)';
+    const bgFill=full?'var(--red)':st.used>0?'var(--amber)':'var(--green)';
+    const badge=full?'🔴 Full':st.used>0?`🟡 ${st.used}/${st.max}`:'🟢 Free';
+    return `<div class="station-row ${full?'full':''}">
+      <div class="st-top">
+        <span class="st-name">${st.name}</span>
+        <span class="st-badge" style="background:${col}15;color:${col};border:1px solid ${col}44;">${badge}</span>
+      </div>
+      <div class="st-track"><div class="st-fill" style="width:${pct}%;background:${bgFill}"></div></div>
+      <div class="st-foot">
+        <span>sem(${st.max-st.used}/${st.max})</span>
+        <span>${st.pWait.length?`${st.pWait.length} waiting`:`${pct}% used`}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderOrderTimeline(){
+  const el=document.getElementById('orderTimeline');
+  const activeOrders=CHEFS.filter(c=>c.order).map(c=>({...c.order,chef:c,progress:c.progress}));
+  if(!activeOrders.length&&!S.queue.length){
+    el.innerHTML='<div style="padding:14px;text-align:center;font-size:11px;color:var(--text3);font-family:var(--mono);">No active orders — add orders and start</div>';
+    document.getElementById('activeCount').textContent='—';
+    updateFlowSteps(0,0,0,0);
+    return;
+  }
+  const qLen=S.queue.length;
+  const cooking=activeOrders.length;
+  const served=S.stats.served;
+  document.getElementById('activeCount').textContent=`${cooking} cooking, ${qLen} queued`;
+  updateFlowSteps(qLen,qLen,cooking,served);
+
+  let html='<div class="order-cards">';
+  // Active cooking
+  activeOrders.forEach(o=>{
+    html+=`<div class="ocard cooking">
+      <div class="oc-icon">${o.dish.emoji}</div>
+      <div class="oc-info">
+        <div class="oc-name">#${o.id} ${o.dish.name} ${o.type==='vip'?'⭐':''}</div>
+        <div class="oc-meta">${o.chef.emoji} ${o.chef.short} · ${o.dish.station} · ${o.timeLeft}t left</div>
+        <div class="oc-prog"><div class="oc-prog-bar" style="width:${o.progress}%"></div></div>
+      </div>
+      <span class="oc-stage" style="background:var(--amber-l);color:var(--amber);border:1px solid #f5c060;">🔥 Cooking</span>
+    </div>`;
+  });
+  // Queue (show up to 4)
+  let sorted=[...S.queue];
+  if(S.algo==='SJF') sorted.sort((a,b)=>a.timeLeft-b.timeLeft);
+  if(S.algo==='PRI') sorted.sort((a,b)=>b.priority-a.priority);
+  sorted.slice(0,4).forEach((o,i)=>{
+    const isNext=i===0;
+    html+=`<div class="ocard" style="opacity:${isNext?'1':'0.7'}">
+      <div class="oc-icon">${o.dish.emoji}</div>
+      <div class="oc-info">
+        <div class="oc-name">#${o.id} ${o.dish.name} ${o.type==='vip'?'⭐':''}</div>
+        <div class="oc-meta">${o.type.toUpperCase()} · ${o.dish.station} · ${o.timeLeft}t · pri:${o.priority}</div>
+      </div>
+      <span class="oc-stage" style="background:var(--blue-l);color:var(--blue);border:1px solid #a0c4f5;">${isNext?'▶ Next':'📋 Queued'}</span>
+    </div>`;
+  });
+  if(S.queue.length>4){html+=`<div style="font-size:10px;color:var(--text3);font-family:var(--mono);padding:6px 11px;">…and ${S.queue.length-4} more in queue</div>`;}
+  // Recent completions (show last 3)
+  S.completedOrders.slice(0,3).forEach(o=>{
+    html+=`<div class="ocard done">
+      <div class="oc-icon">${o.dish.emoji}</div>
+      <div class="oc-info">
+        <div class="oc-name">#${o.id} ${o.dish.name}</div>
+        <div class="oc-meta">Wait: ${o.wait}t · Turn: ${o.turnaround}t · ${o.algo}</div>
+      </div>
+      <span class="oc-stage" style="background:var(--green-l);color:var(--green);border:1px solid #a3dfc3;">✅ Done</span>
+    </div>`;
+  });
+  html+='</div>';
+  el.innerHTML=html;
+}
+
+function updateFlowSteps(received,scheduled,cooking,done){
+  const steps=['fs0','fs1','fs2','fs3','fs4'];
+  steps.forEach(id=>document.getElementById(id).className='fstep');
+  if(received>0) document.getElementById('fs0').className='fstep active';
+  if(scheduled>0) document.getElementById('fs1').className='fstep active';
+  if(cooking>0) document.getElementById('fs2').className='fstep active';
+  if(done>0){document.getElementById('fs3').className='fstep done';document.getElementById('fs4').className='fstep done';}
+}
+
+function renderGantt(){
+  const area=document.getElementById('ganttArea');if(!area)return;
+  const maxSlots=18;const tW=100/maxSlots;
+  area.innerHTML=CHEFS.map((chef,ci)=>{
+    const hist=S.gantt[ci].slice(-maxSlots);
+    const bars=Array.from({length:maxSlots},(_,i)=>{
+      const e=hist[i];
+      if(!e) return `<div class="g-seg" style="left:${i*tW}%;width:${tW}%;background:var(--bg4);opacity:.5"></div>`;
+      return `<div class="g-seg" style="left:${i*tW}%;width:${tW}%;background:${e.color}">
+        <span class="g-seg-txt">${tW>6?e.label:''}</span></div>`;
+    }).join('');
+    return `<div class="gantt-row">
+      <span class="g-label">${chef.short}</span>
+      <div class="g-track">${bars}</div>
+    </div>`;
+  }).join('');
+  area.innerHTML+=`<div class="g-ticks">${Array.from({length:7},(_,i)=>`<div class="g-tick">${Math.round((i/6)*Math.min(S.tick,maxSlots))}</div>`).join('')}</div>`;
+}
+
+function renderSemBig(){
+  const el=document.getElementById('semBig');if(!el)return;
+  el.innerHTML=STATIONS.map(st=>{
+    const val=st.max-st.used;
+    const col=val<=0?'var(--red)':val<st.max?'var(--amber)':'var(--green)';
+    const dots=Array.from({length:st.max},(_,i)=>{
+      const cls=i<st.used?(st.used>=st.max?'full':'used'):'free';
+      return `<div class="sdot ${cls}"></div>`;
+    }).join('');
+    return `<div class="sem-card">
+      <div class="sem-name">${st.name}</div>
+      <div class="sem-val" style="color:${col}">${val}</div>
+      <div class="sem-dots">${dots}</div>
+      <div class="sem-sub">S=${val}/${st.max}${st.pWait.length?` | ${st.pWait.length} blocked`:''}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderRAGTable(){
+  document.getElementById('ragTable').innerHTML=CHEFS.map(chef=>{
+    const sc=chef.state==='deadlocked'?'#d63030':chef.state==='busy'?'#e07c00':'#1a8c5e';
+    return `<tr>
+      <td>${chef.emoji} ${chef.short}</td>
+      <td style="color:var(--amber)">${chef.holds||'—'}</td>
+      <td style="color:var(--blue)">${chef.wants||'—'}</td>
+      <td><span class="rdot" style="background:${sc}"></span>${chef.state}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderCompletedTable(){
+  const body=document.getElementById('compBody');
+  const empty=document.getElementById('compEmpty');
+  const countEl=document.getElementById('compCount');
+  if(!body||!empty)return;
+  countEl.textContent=`${S.completedOrders.length} orders`;
+  if(!S.completedOrders.length){empty.style.display='block';return;}
+  empty.style.display='none';
+  body.innerHTML=S.completedOrders.slice(0,15).map(o=>`<tr>
+    <td style="color:var(--amber)">#${o.id}</td>
+    <td>${o.dish.emoji} ${o.dish.name}</td>
+    <td style="color:${o.type==='vip'?'var(--amber)':'var(--blue)'}">${o.type.toUpperCase()}</td>
+    <td style="color:${algoColor(o.algo)}">${o.algo}</td>
+    <td>${o.burst}t</td><td>${o.wait}t</td>
+    <td style="color:var(--green)">${o.turnaround}t</td>
+  </tr>`).join('');
+}
+
+function renderMetrics(){
+  document.getElementById('mServed').textContent=S.stats.served;
+  const avg=S.stats.served?Math.round(S.stats.totalWait/S.stats.served):0;
+  document.getElementById('mWait').textContent=avg+'t';
+  const util=S.stats.ticks?Math.min(100,Math.round((S.stats.busy/(S.stats.ticks*4))*100)):0;
+  document.getElementById('mUtil').textContent=util+'%';
+  document.getElementById('mDL').textContent=S.stats.deadlocks;
+  document.getElementById('servedStatus').textContent=S.stats.served;
+}
+
+function renderWaitBars(){
+  const el=document.getElementById('waitBars');if(!el)return;
+  const entries=Object.entries(S.waitTimes);
+  if(!entries.length){el.innerHTML='<div style="font-size:10px;color:var(--text3);font-family:var(--mono)">No data yet…</div>';return;}
+  const algoC={FCFS:'#1c6ecf',SJF:'#1a8c5e',RR:'#7c3aed',PRI:'#e07c00'};
+  el.innerHTML=entries.map(([a,times])=>{
+    const avg=Math.round(times.reduce((x,y)=>x+y,0)/times.length);
+    const pct=Math.min(100,Math.round((avg/12)*100));
+    const c=algoC[a]||'#888';
+    return `<div class="wbar">
+      <span class="wbar-lbl" style="color:${c}">${a}</span>
+      <div class="wbar-track"><div class="wbar-fill" style="width:${pct}%;background:${c}"></div></div>
+      <span class="wbar-val">${avg}t</span>
+    </div>`;
+  }).join('');
+}
+
+function renderThroughput(){
+  const el=document.getElementById('tpWrap');if(!el)return;
+  const max=Math.max(...S.throughput,1);
+  const colors=['#1a8c5e','#1c6ecf','#7c3aed','#e07c00','#d63030'];
+  el.innerHTML=S.throughput.map((v,i)=>`<div class="tp-col" style="height:${Math.round((v/max)*100)}%;background:${colors[i%colors.length]};opacity:.75"></div>`).join('');
+}
+
+function renderTraffic(){
+  const load=S.queue.length,max=10;
+  const pct=Math.min(100,Math.round((load/max)*100));
+  const col=pct<30?'#1a8c5e':pct<70?'#e07c00':'#d63030';
+  const status=pct<30?'Low — Normal':pct<70?'Medium — Busy':'HIGH — Congestion!';
+  document.getElementById('trafficFill').style.width=pct+'%';
+  document.getElementById('trafficFill').style.background=col;
+  document.getElementById('trafficLabel').style.color=col;
+  document.getElementById('trafficLabel').textContent=pct+'%';
+  document.getElementById('trafficStatus').textContent=status;
+}
+
+function updateFooter(){
+  document.getElementById('algoStatus').textContent=S.algo;
+  document.getElementById('tickStatus').textContent=S.tick;
+  document.getElementById('queueStatus').textContent=S.queue.length;
+  document.getElementById('fb-sys').textContent=S.running?'Running':'Ready';
+  document.getElementById('fb-mode').textContent=S.mode.charAt(0).toUpperCase()+S.mode.slice(1);
+}
+
+function renderAll(){
+  renderQueue();renderChefs();renderStations();renderOrderTimeline();
+  renderGantt();renderSemBig();renderRAGTable();renderCompletedTable();
+  renderMetrics();renderWaitBars();renderThroughput();renderTraffic();updateFooter();
+  drawRAG();drawDine();
+}
+
+// ════════════════════════════════
+// CONTROLS
+// ════════════════════════════════
+function toggleSim(){
+  const btn=document.getElementById('simBtn');
+  if(S.running){
+    clearInterval(S.interval);S.running=false;
+    btn.textContent='▶ Start';btn.classList.remove('running');
+    log('Simulation paused','y');
+  } else {
+    if(!S.queue.length && CHEFS.every(c=>c.state==='free')){
+      log('Queue is empty — add orders first','w'); return;
+    }
+    S.interval=setInterval(tick,900);S.running=true;
+    btn.textContent='⏸ Pause';btn.classList.add('running');
+    log(`Started [${S.algo}] — manual orders only`,'y');
+  }
+  updateFooter();
+}
+
+function resetSim(){
+  clearInterval(S.interval);S.running=false;
+  document.getElementById('simBtn').textContent='▶ Start';
+  document.getElementById('simBtn').classList.remove('running');
+  CHEFS.forEach(c=>{c.state='free';c.order=null;c.holds=null;c.wants=null;c.progress=0;c.rrTick=0;});
+  STATIONS.forEach(s=>{s.used=0;s.pWait=[];});
+  S={...S,tick:0,running:false,orderId:1,deadlocked:false,deadlockChefs:[],
+    queue:[],completedOrders:[],gantt:[[],[],[],[]],throughput:[],waitTimes:{},
+    stats:{served:0,totalWait:0,deadlocks:0,busy:0,ticks:0},interval:null};
+  document.getElementById('dlAlert').style.display='none';
+  document.getElementById('dlPill').classList.remove('show');
+  document.getElementById('dlToggle').classList.remove('alert');
+  ['cb1','cb3'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent='INACTIVE';el.className='coff-badge off';}});
+  ['coff1','coff3'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('active');});
+  document.getElementById('logStream').innerHTML='';logCount=0;
+  dineReset();renderAll();
+  log('Simulation reset','y');
+}
+
+const ALGO_INFO={
+  FCFS:{title:'FCFS — First Come First Served',desc:'Orders served in arrival order. Simple but can cause convoy effect with long jobs blocking short ones.'},
+  SJF: {title:'SJF — Shortest Job First',desc:'Shortest orders processed first. Optimal average wait time but can starve long-running orders.'},
+  RR:  {title:'Round Robin',desc:'Each chef gets Q ticks per order then rotates. Preemptive and fair — no starvation. More context switches.'},
+  PRI: {title:'Priority Scheduling',desc:'VIP orders processed first. Preemptive. Risk of starvation for normal orders during rush hour.'},
+};
+function setAlgo(a){
+  S.algo=a;
+  const info=ALGO_INFO[a];
+  document.getElementById('algoInfoBox').innerHTML=`<div class="algo-info-title">${info.title}</div><div class="algo-info-desc">${info.desc}</div>`;
+  document.getElementById('algoStatus').textContent=a;
+  document.getElementById('algoSelect').value=a;
+  log(`Algorithm → ${a}`,'y');
+}
+function stepOnce(){
+  if(!S.queue.length && CHEFS.every(c=>c.state==='free')){
+    log('Queue is empty — add orders first','w'); return;
+  }
+  tick();
+}
+function setMode(m){
+  S.mode=m;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('act',b.dataset.mode===m));
+  if(S.running){clearInterval(S.interval);const speed=950;S.interval=setInterval(tick,speed);}
+  log(`Mode → ${m.toUpperCase()}`,'y');
+  updateFooter();
+}
+function setQuantum(v){
+  S.quantum=parseInt(v);
+  document.getElementById('qVal').textContent=v;
+  if(S.algo==='RR'){document.getElementById('algoInfoBox').querySelector('.algo-info-title').textContent=`Round Robin (Q=${v})`;}
+}
+function toggleDL(){
+  dlOpen=!dlOpen;
+  const toggle=document.getElementById('dlToggle');
+  const body=document.getElementById('dlBody');
+  toggle.classList.toggle('open',dlOpen);
+  body.classList.toggle('open',dlOpen);
+}
+function switchTab(name,el){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('act'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('act'));
+  document.getElementById('view-'+name).classList.add('act');
+  el.classList.add('act');
+  if(name==='deadlock') setTimeout(drawRAG,50);
+  if(name==='semaphore') setTimeout(drawDine,50);
+}
+
+// ════════════════════════════════
+// INIT
+// ════════════════════════════════
+window.onload=()=>{
+  renderAll();drawDine();
+  log('RestaurantOS v4 initialized','y');
+  log('Manual orders only — use Step or Start to run the simulation.','y');
+};
+</script>
+</body>
+</html>
